@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setujuiKrrs, tolakKrrs } from "../actions";
+import { unduhCsv } from "./ekspor-csv";
 import { formatJam } from "@/lib/utils";
 import type { Jenjang, MataKuliahLengkap, StatusKrrs } from "@/types/database";
 import { statusBadge } from "@/lib/status";
@@ -48,6 +50,9 @@ export function DashboardStaf({ baris }: { baris: BarisMahasiswa[] }) {
   const [pending, startTransition] = useTransition();
   const [filter, setFilter] = useState<"semua" | StatusKrrs>("semua");
   const [cari, setCari] = useState("");
+  const [fJenjang, setFJenjang] = useState<"semua" | Jenjang>("semua");
+  const [fSksMin, setFSksMin] = useState("");
+  const [fSksMax, setFSksMax] = useState("");
   const [detail, setDetail] = useState<BarisMahasiswa | null>(null);
   const [catatan, setCatatan] = useState("");
   const [pesan, setPesan] = useState<{ ok: boolean; text: string } | null>(null);
@@ -60,16 +65,40 @@ export function DashboardStaf({ baris }: { baris: BarisMahasiswa[] }) {
     return j;
   }, [baris]);
 
+  // Statistik verifikasi per jenjang (S1/S2/S3/Profesi)
+  const perJenjang = useMemo(() => {
+    const daftar = ["S1", "S2", "S3", "Profesi"].map((j) => ({
+      jenjang: j,
+      total: 0,
+      terkunci: 0,
+      disetujui: 0,
+      ditolak: 0,
+      draft: 0,
+    }));
+    for (const b of baris) {
+      const row = daftar.find((x) => x.jenjang === b.jenjang);
+      if (!row) continue;
+      row.total++;
+      if (b.status) row[b.status]++;
+    }
+    return daftar;
+  }, [baris]);
+
   const terlihat = useMemo(() => {
     const q = cari.trim().toLowerCase();
+    const min = fSksMin === "" ? null : Number(fSksMin);
+    const max = fSksMax === "" ? null : Number(fSksMax);
     return baris.filter(
       (b) =>
         (filter === "semua" || b.status === filter) &&
+        (fJenjang === "semua" || b.jenjang === fJenjang) &&
+        (min == null || b.totalSks >= min) &&
+        (max == null || (b.totalSks > 0 && b.totalSks <= max)) &&
         (!q ||
           b.nama.toLowerCase().includes(q) ||
           (b.nim ?? "").toLowerCase().includes(q))
     );
-  }, [baris, filter, cari]);
+  }, [baris, filter, cari, fJenjang, fSksMin, fSksMax]);
 
   function verifikasi(b: BarisMahasiswa, aksi: "setuju" | "tolak") {
     startTransition(async () => {
@@ -98,6 +127,11 @@ export function DashboardStaf({ baris }: { baris: BarisMahasiswa[] }) {
         <Badge tone="primary">
           <IconShield className="size-3.5" /> Mode Staf
         </Badge>
+        <Link href="/staf/dashboard/riwayat">
+          <Button size="sm" variant="outline">
+            Riwayat Verifikasi
+          </Button>
+        </Link>
       </div>
 
       {pesan ? <Alert tone={pesan.ok ? "success" : "danger"}>{pesan.text}</Alert> : null}
@@ -114,6 +148,37 @@ export function DashboardStaf({ baris }: { baris: BarisMahasiswa[] }) {
         <StatCard label="Disetujui" value={jumlah.disetujui} icon={<IconCheckCircle className="size-6" />} tone="green" />
         <StatCard label="Ditolak / Draft" value={jumlah.ditolak + jumlah.draft} icon={<IconAlert className="size-6" />} />
       </div>
+
+      {/* Statistik per jenjang */}
+      <Card className="p-4">
+        <p className="mb-3 text-sm font-bold text-foreground">Statistik Verifikasi per Jenjang</p>
+        <div className="-mx-4 overflow-x-auto">
+          <table className="w-full min-w-[520px] text-sm">
+            <thead>
+              <tr className="border-b border-(--border) text-left text-xs tracking-wide text-muted uppercase">
+                <th className="py-2 pr-3 font-bold">Jenjang</th>
+                <th className="py-2 pr-3 text-center font-bold">Mahasiswa</th>
+                <th className="py-2 pr-3 text-center font-bold">Menunggu</th>
+                <th className="py-2 pr-3 text-center font-bold">Disetujui</th>
+                <th className="py-2 pr-3 text-center font-bold">Ditolak</th>
+                <th className="py-2 text-center font-bold">Draft</th>
+              </tr>
+            </thead>
+            <tbody>
+              {perJenjang.map((j) => (
+                <tr key={j.jenjang} className="border-b border-(--border)/60 last:border-0">
+                  <td className="py-2 pr-3 font-bold text-foreground">{j.jenjang}</td>
+                  <td className="py-2 pr-3 text-center text-foreground">{j.total}</td>
+                  <td className="py-2 pr-3 text-center font-semibold text-gold-600 dark:text-gold-400">{j.terkunci}</td>
+                  <td className="py-2 pr-3 text-center font-semibold text-emerald-600 dark:text-emerald-400">{j.disetujui}</td>
+                  <td className="py-2 pr-3 text-center font-semibold text-red-600 dark:text-red-400">{j.ditolak}</td>
+                  <td className="py-2 text-center text-muted">{j.draft}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
 
       {/* Filter & cari */}
       <Card className="flex flex-wrap items-center gap-3 p-4">
@@ -136,7 +201,58 @@ export function DashboardStaf({ baris }: { baris: BarisMahasiswa[] }) {
             </button>
           ))}
         </div>
-        <div className="ml-auto w-full sm:w-64">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={fJenjang}
+            onChange={(e) => setFJenjang(e.target.value as "semua" | Jenjang)}
+            className="h-9 cursor-pointer rounded-lg border border-(--border) bg-(--surface) px-2 text-xs font-semibold text-foreground"
+            aria-label="Filter jenjang"
+          >
+            <option value="semua">Semua jenjang</option>
+            <option value="S1">S1</option>
+            <option value="S2">S2</option>
+            <option value="S3">S3</option>
+            <option value="Profesi">Profesi</option>
+          </select>
+          <span className="text-xs text-muted">SKS</span>
+          <input
+            type="number"
+            min={0}
+            placeholder="min"
+            value={fSksMin}
+            onChange={(e) => setFSksMin(e.target.value)}
+            className="h-9 w-16 rounded-lg border border-(--border) bg-(--surface) px-2 text-xs text-foreground"
+            aria-label="SKS minimal"
+          />
+          <span className="text-xs text-muted">-</span>
+          <input
+            type="number"
+            min={0}
+            placeholder="maks"
+            value={fSksMax}
+            onChange={(e) => setFSksMax(e.target.value)}
+            className="h-9 w-16 rounded-lg border border-(--border) bg-(--surface) px-2 text-xs text-foreground"
+            aria-label="SKS maksimal"
+          />
+        </div>
+        <div className="ml-auto flex w-full items-center gap-2 sm:w-auto">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              unduhCsv(
+                terlihat.map((b) => ({
+                  nama: b.nama,
+                  nim: b.nim,
+                  jenjang: b.jenjang,
+                  status: b.status ? statusBadge[b.status].label : "Belum isi",
+                  totalSks: b.totalSks,
+                }))
+              )
+            }
+          >
+            Export CSV
+          </Button>
           <Input
             placeholder="Cari nama / NIM…"
             value={cari}
