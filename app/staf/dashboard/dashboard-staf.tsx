@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setujuiKrrs, tolakKrrs } from "../actions";
+import { unduhCsv } from "./ekspor-csv";
 import { formatJam } from "@/lib/utils";
 import type { Jenjang, MataKuliahLengkap, StatusKrrs } from "@/types/database";
 import { statusBadge } from "@/lib/status";
@@ -61,6 +62,25 @@ export function DashboardStaf({ baris }: { baris: BarisMahasiswa[] }) {
       if (b.status) j[b.status]++;
     }
     return j;
+  }, [baris]);
+
+  // Statistik verifikasi per jenjang (S1/S2/S3/Profesi)
+  const perJenjang = useMemo(() => {
+    const daftar = ["S1", "S2", "S3", "Profesi"].map((j) => ({
+      jenjang: j,
+      total: 0,
+      terkunci: 0,
+      disetujui: 0,
+      ditolak: 0,
+      draft: 0,
+    }));
+    for (const b of baris) {
+      const row = daftar.find((x) => x.jenjang === b.jenjang);
+      if (!row) continue;
+      row.total++;
+      if (b.status) row[b.status]++;
+    }
+    return daftar;
   }, [baris]);
 
   const terlihat = useMemo(() => {
@@ -123,6 +143,37 @@ export function DashboardStaf({ baris }: { baris: BarisMahasiswa[] }) {
         <StatCard label="Ditolak / Draft" value={jumlah.ditolak + jumlah.draft} icon={<IconAlert className="size-6" />} />
       </div>
 
+      {/* Statistik per jenjang */}
+      <Card className="p-4">
+        <p className="mb-3 text-sm font-bold text-foreground">Statistik Verifikasi per Jenjang</p>
+        <div className="-mx-4 overflow-x-auto">
+          <table className="w-full min-w-[520px] text-sm">
+            <thead>
+              <tr className="border-b border-(--border) text-left text-xs tracking-wide text-muted uppercase">
+                <th className="py-2 pr-3 font-bold">Jenjang</th>
+                <th className="py-2 pr-3 text-center font-bold">Mahasiswa</th>
+                <th className="py-2 pr-3 text-center font-bold">Menunggu</th>
+                <th className="py-2 pr-3 text-center font-bold">Disetujui</th>
+                <th className="py-2 pr-3 text-center font-bold">Ditolak</th>
+                <th className="py-2 text-center font-bold">Draft</th>
+              </tr>
+            </thead>
+            <tbody>
+              {perJenjang.map((j) => (
+                <tr key={j.jenjang} className="border-b border-(--border)/60 last:border-0">
+                  <td className="py-2 pr-3 font-bold text-foreground">{j.jenjang}</td>
+                  <td className="py-2 pr-3 text-center text-foreground">{j.total}</td>
+                  <td className="py-2 pr-3 text-center font-semibold text-gold-600 dark:text-gold-400">{j.terkunci}</td>
+                  <td className="py-2 pr-3 text-center font-semibold text-emerald-600 dark:text-emerald-400">{j.disetujui}</td>
+                  <td className="py-2 pr-3 text-center font-semibold text-red-600 dark:text-red-400">{j.ditolak}</td>
+                  <td className="py-2 text-center text-muted">{j.draft}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
       {/* Filter & cari */}
       <Card className="flex flex-wrap items-center gap-3 p-4">
         <div className="flex flex-wrap gap-1.5">
@@ -178,7 +229,24 @@ export function DashboardStaf({ baris }: { baris: BarisMahasiswa[] }) {
             aria-label="SKS maksimal"
           />
         </div>
-        <div className="ml-auto w-full sm:w-64">
+        <div className="ml-auto flex w-full items-center gap-2 sm:w-auto">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              unduhCsv(
+                terlihat.map((b) => ({
+                  nama: b.nama,
+                  nim: b.nim,
+                  jenjang: b.jenjang,
+                  status: b.status ? statusBadge[b.status].label : "Belum isi",
+                  totalSks: b.totalSks,
+                }))
+              )
+            }
+          >
+            Export CSV
+          </Button>
           <Input
             placeholder="Cari nama / NIM…"
             value={cari}
