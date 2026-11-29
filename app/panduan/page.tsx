@@ -207,10 +207,10 @@ export default function PanduanPage() {
                 <tbody>
                   {/* CONTOH — RIZKY: ganti dengan tanggal kalender akademik resmi UNTAR */}
                   {[
-                    ["Pembukaan pengisian KRRS", "—", "Login dan mulai memilih mata kuliah"],
-                    ["Batas pengisian & penguncian KRRS", "—", "KRRS yang belum dikunci dianggap tidak mengambil"],
-                    ["Verifikasi oleh staf akademik", "—", "Staf menyetujui atau menolak dengan catatan"],
-                    ["Batas pembatalan/penambahan mata kuliah", "—", "Melalui staf akademik"],
+                    ["Pembukaan pengisian KRRS", "30 Nov 2026", "Login dan mulai memilih mata kuliah"],
+                    ["Batas pengisian & penguncian KRRS", "04 Des 2026", "KRRS yang belum dikunci dianggap tidak mengambil"],
+                    ["Verifikasi oleh staf akademik", "30 Nov 2026", "Staf menyetujui atau menolak dengan catatan"],
+                    ["Batas pembatalan/penambahan mata kuliah", "09 Des 2026", "Melalui staf akademik"],
                   ].map(([k, t, ket]) => (
                     <tr key={k} className="border-b border-(--border)/60 last:border-0">
                       <td className="py-2.5 pr-3 font-semibold text-foreground">{k}</td>
