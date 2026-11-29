@@ -48,6 +48,9 @@ export function DashboardStaf({ baris }: { baris: BarisMahasiswa[] }) {
   const [pending, startTransition] = useTransition();
   const [filter, setFilter] = useState<"semua" | StatusKrrs>("semua");
   const [cari, setCari] = useState("");
+  const [fJenjang, setFJenjang] = useState<"semua" | Jenjang>("semua");
+  const [fSksMin, setFSksMin] = useState("");
+  const [fSksMax, setFSksMax] = useState("");
   const [detail, setDetail] = useState<BarisMahasiswa | null>(null);
   const [catatan, setCatatan] = useState("");
   const [pesan, setPesan] = useState<{ ok: boolean; text: string } | null>(null);
@@ -62,14 +65,19 @@ export function DashboardStaf({ baris }: { baris: BarisMahasiswa[] }) {
 
   const terlihat = useMemo(() => {
     const q = cari.trim().toLowerCase();
+    const min = fSksMin === "" ? null : Number(fSksMin);
+    const max = fSksMax === "" ? null : Number(fSksMax);
     return baris.filter(
       (b) =>
         (filter === "semua" || b.status === filter) &&
+        (fJenjang === "semua" || b.jenjang === fJenjang) &&
+        (min == null || b.totalSks >= min) &&
+        (max == null || (b.totalSks > 0 && b.totalSks <= max)) &&
         (!q ||
           b.nama.toLowerCase().includes(q) ||
           (b.nim ?? "").toLowerCase().includes(q))
     );
-  }, [baris, filter, cari]);
+  }, [baris, filter, cari, fJenjang, fSksMin, fSksMax]);
 
   function verifikasi(b: BarisMahasiswa, aksi: "setuju" | "tolak") {
     startTransition(async () => {
@@ -135,6 +143,40 @@ export function DashboardStaf({ baris }: { baris: BarisMahasiswa[] }) {
               ) : null}
             </button>
           ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={fJenjang}
+            onChange={(e) => setFJenjang(e.target.value as "semua" | Jenjang)}
+            className="h-9 cursor-pointer rounded-lg border border-(--border) bg-(--surface) px-2 text-xs font-semibold text-foreground"
+            aria-label="Filter jenjang"
+          >
+            <option value="semua">Semua jenjang</option>
+            <option value="S1">S1</option>
+            <option value="S2">S2</option>
+            <option value="S3">S3</option>
+            <option value="Profesi">Profesi</option>
+          </select>
+          <span className="text-xs text-muted">SKS</span>
+          <input
+            type="number"
+            min={0}
+            placeholder="min"
+            value={fSksMin}
+            onChange={(e) => setFSksMin(e.target.value)}
+            className="h-9 w-16 rounded-lg border border-(--border) bg-(--surface) px-2 text-xs text-foreground"
+            aria-label="SKS minimal"
+          />
+          <span className="text-xs text-muted">-</span>
+          <input
+            type="number"
+            min={0}
+            placeholder="maks"
+            value={fSksMax}
+            onChange={(e) => setFSksMax(e.target.value)}
+            className="h-9 w-16 rounded-lg border border-(--border) bg-(--surface) px-2 text-xs text-foreground"
+            aria-label="SKS maksimal"
+          />
         </div>
         <div className="ml-auto w-full sm:w-64">
           <Input
