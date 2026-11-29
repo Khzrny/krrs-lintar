@@ -1,11 +1,20 @@
 import { redirect } from "next/navigation";
 import { getUserDanProfile } from "@/lib/data";
+import { createClient } from "@/lib/supabase/server";
+import { Badge } from "@/components/ui";
 import { logoutStaf } from "./actions-logout";
 
 export default async function StafLayout({ children }: { children: React.ReactNode }) {
   const { user, profile } = await getUserDanProfile();
   if (!user || !profile) redirect("/login");
   if (profile.role !== "staf") redirect("/dashboard");
+
+  // Hitung KRRS yang menunggu verifikasi (untuk badge di header)
+  const supabase = await createClient();
+  const { count: jumlahVerifikasi } = await supabase
+    .from("krrs")
+    .select("*", { count: "exact", head: true })
+    .eq("status", "terkunci");
 
   return (
     <div className="min-h-dvh bg-background">
@@ -25,6 +34,11 @@ export default async function StafLayout({ children }: { children: React.ReactNo
           </div>
 
           <div className="ml-auto flex items-center gap-3">
+            {jumlahVerifikasi != null && jumlahVerifikasi > 0 ? (
+              <Badge tone="gold">
+                {jumlahVerifikasi} menunggu verifikasi
+              </Badge>
+            ) : null}
             <div className="hidden text-right sm:block">
               <p className="text-sm font-bold">{profile.nama}</p>
               <p className="text-[11px] text-primary-300">{profile.email}</p>
