@@ -105,6 +105,18 @@ const FAQ = [
     q: "Bagaimana IP kumulatif dihitung?",
     a: "IP kumulatif = total (bobot × SKS) dibagi total SKS dari seluruh mata kuliah yang sudah bernilai. Semester yang sedang ditempuh tidak ikut dihitung.",
   },
+  {
+    q: "Kapan batas akhir pengisian KRRS?",
+    a: "Mengikuti kalender akademik pada bagian atas halaman ini. Pastikan KRRS sudah dikunci sebelum batas waktu — KRRS yang belum dikunci dianggap tidak mengambil mata kuliah.",
+  },
+  {
+    q: "Bagaimana jika saya melewatkan batas pengisian KRRS?",
+    a: "Segera hubungi Bagian Akademik FTI untuk menanyakan prosedur khusus. Jangan mencoba mengubah KRRS melalui cara di luar aplikasi.",
+  },
+  {
+    q: "Apakah saya bisa mengambil mata kuliah di luar program studi saya?",
+    a: "Bisa, melalui mekanisme mata kuliah lintas program studi dengan persetujuan ketua program studi — ajukan sebelum batas pengisian KRRS.",
+  },
 ];
 
 export default function PanduanPage() {
@@ -179,6 +191,42 @@ export default function PanduanPage() {
           </div>
         </section>
 
+        {/* Kalender akademik — kerangka untuk RIZKY: isi dengan tanggal resmi */}
+        <section>
+          <h2 className="mb-4 text-xl font-extrabold text-foreground">Kalender Akademik</h2>
+          <Card className="p-5">
+            <div className="-mx-5 overflow-x-auto px-5">
+              <table className="w-full min-w-[560px] text-sm">
+                <thead>
+                  <tr className="border-b border-(--border) text-left text-xs tracking-wide text-muted uppercase">
+                    <th className="py-2 pr-3 font-bold">Kegiatan</th>
+                    <th className="py-2 pr-3 font-bold">Tanggal</th>
+                    <th className="py-2 font-bold">Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {/* CONTOH — RIZKY: ganti dengan tanggal kalender akademik resmi UNTAR */}
+                  {[
+                    ["Pembukaan pengisian KRRS", "30 Nov 2026", "Login dan mulai memilih mata kuliah"],
+                    ["Batas pengisian & penguncian KRRS", "04 Des 2026", "KRRS yang belum dikunci dianggap tidak mengambil"],
+                    ["Verifikasi oleh staf akademik", "30 Nov 2026", "Staf menyetujui atau menolak dengan catatan"],
+                    ["Batas pembatalan/penambahan mata kuliah", "09 Des 2026", "Melalui staf akademik"],
+                  ].map(([k, t, ket]) => (
+                    <tr key={k} className="border-b border-(--border)/60 last:border-0">
+                      <td className="py-2.5 pr-3 font-semibold text-foreground">{k}</td>
+                      <td className="py-2.5 pr-3 text-muted">{t}</td>
+                      <td className="py-2.5 text-muted">{ket}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-3 text-xs text-muted">
+              *Tanggal masih kosong — sesuaikan dengan kalender akademik resmi Universitas Tarumanagara.
+            </p>
+          </Card>
+        </section>
+
         {/* Timeline singkat */}
         <section>
           <h2 className="mb-4 text-xl font-extrabold text-foreground">Alur Singkat</h2>
@@ -227,6 +275,23 @@ export default function PanduanPage() {
                 </p>
               </details>
             ))}
+          </div>
+        </section>
+
+        {/* Kontak & bantuan — kerangka untuk RIZKY: isi kontak asli */}
+        <section>
+          <h2 className="mb-4 text-xl font-extrabold text-foreground">Kontak & Bantuan</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Card className="p-5">
+              <p className="font-bold text-foreground">Bagian Akademik FTI</p>
+              <p className="mt-1 text-sm text-muted">Email: [isi email akademik] · Jam layanan: [isi jam]</p>
+              <p className="mt-1 text-sm text-muted">Untuk kendala KRRS, perubahan mata kuliah, dan surat keterangan.</p>
+            </Card>
+            <Card className="p-5">
+              <p className="font-bold text-foreground">Helpdesk Lintar KRRS</p>
+              <p className="mt-1 text-sm text-muted">Email: [isi email tim] · Respons: hari kerja</p>
+              <p className="mt-1 text-sm text-muted">Untuk kendala teknis aplikasi (login, akses, error tampilan).</p>
+            </Card>
           </div>
         </section>
 
