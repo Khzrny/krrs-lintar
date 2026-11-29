@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setujuiKrrs, tolakKrrs } from "../actions";
@@ -126,6 +127,11 @@ export function DashboardStaf({ baris }: { baris: BarisMahasiswa[] }) {
         <Badge tone="primary">
           <IconShield className="size-3.5" /> Mode Staf
         </Badge>
+        <Link href="/staf/dashboard/riwayat">
+          <Button size="sm" variant="outline">
+            Riwayat Verifikasi
+          </Button>
+        </Link>
       </div>
 
       {pesan ? <Alert tone={pesan.ok ? "success" : "danger"}>{pesan.text}</Alert> : null}
